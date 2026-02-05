@@ -9,6 +9,7 @@
 import os
 import shutil
 import psutil
+from datetime import datetime
 
 # Thresholds
 
@@ -16,32 +17,54 @@ DISK_THRESHOLD = 80
 CPU_THRESHOLD = 75
 MEMORY_THRESHOLD = 75
 
+#Log file
+LOG_FILE = "system_health.log"
+
+def log(message):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    full_message = f"[{timestamp}] {message}"
+    print(full_message)
+    try:
+        with open(LOG_FILE,"a") as f:
+            f.write(full_message + "\n")
+    except Exception as e:
+        log(f"f[{timestamp}] Error: Could not write to log file:{e}")
+
 def check_disk_usage(path= "/"):
-    usage = shutil.disk_usage(path)
-    percent_used = usage.used / usage.total * 100
-    print(f"Disk usage: {percent_used:.2f}%")
-    if(percent_used > DISK_THRESHOLD):
-        print("Warning: Disk usage exceeds threshold!")
+    try:
+        usage = shutil.disk_usage(path)
+        percent_used = usage.used / usage.total * 100
+        log(f"Disk usage: {percent_used:.2f}%")
+        if(percent_used > DISK_THRESHOLD):
+            log("Warning: Disk usage exceeds threshold!")
+    except Exception as e:
+        log(f"ERROR checking disk usage: {e}")
 
 def check_cpu_usage():
-    percent = psutil.cpu_percent(interval =1)
-    print(f"CPU usage: {percent:.2f}%")
-    if percent>CPU_THRESHOLD:
-        print("Warning: CPU usage exceeds threshold!")
+    try:
+        percent = psutil.cpu_percent(interval =1)
+        log(f"CPU usage: {percent:.2f}%")
+        if percent>CPU_THRESHOLD:
+            log("Warning: CPU usage exceeds threshold!")
+    except Exception as e:
+        log(f"ERROR checking cpu usage:{e}")
 
 def check_memory_usage():
-    memory=psutil.virtual_memory()
-    percent = memory.percent
-    print(f"Memory usage: {percent:.2f}%")
-    if percent > MEMORY_THRESHOLD:
-        print("Warning: Memory usage exceeds threshold!")
+    try:
+        memory=psutil.virtual_memory()
+        percent = memory.percent
+        log(f"Memory usage: {percent:.2f}%")
+        if percent > MEMORY_THRESHOLD:
+            log("Warning: Memory usage exceeds threshold!")
+    except Exception as e:
+        log(f"ERROR checking Memory usage: {e}")
 
 def main():
-    print("=== System Health Monitor ===")
+    log("=== System Health Monitor ===")
     check_disk_usage()
     check_cpu_usage()
     check_memory_usage()
-    print("=== MONITORING COMPLETE ===")
+    log("=== MONITORING COMPLETE ===")
 
 if __name__ =="__main__":
     main()
